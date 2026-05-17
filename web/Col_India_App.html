@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoL India — Cost of Living Analyser</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{--blue:#378ADD;--blue-light:#EBF4FF;--blue-dark:#1a5fa8;--black:#1D1D1F;--grey:#6E6E73;--grey-light:#F5F5F7;--white:#FFFFFF;--green:#1D9E75;--green-light:#E8F8F3;--red:#D85A30;--red-light:#FDF0EB;--shadow:0 2px 20px rgba(0,0,0,0.08);--shadow-lg:0 8px 40px rgba(0,0,0,0.12);--radius:16px;--radius-sm:12px;--radius-pill:100px;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:"DM Sans",sans-serif;background:var(--grey-light);color:var(--black);min-height:100vh;-webkit-font-smoothing:antialiased;}
+.screen{display:none;min-height:100vh;}
+.screen.active{display:flex;flex-direction:column;}
+nav{display:flex;align-items:center;justify-content:center;padding:20px 24px;position:relative;}
+.back-btn{position:absolute;left:24px;background:var(--white);border:none;border-radius:var(--radius-pill);padding:8px 16px;font-family:"DM Sans",sans-serif;font-size:14px;color:var(--blue);cursor:pointer;box-shadow:var(--shadow);transition:all 0.2s;}
+.back-btn:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px);}
+.logo{font-family:"DM Serif Display",serif;font-size:20px;color:var(--blue);}
+#screen-input{align-items:center;justify-content:center;padding:40px 24px;}
+.input-container{width:100%;max-width:480px;display:flex;flex-direction:column;align-items:center;gap:32px;}
+.input-logo{font-family:"DM Serif Display",serif;font-size:28px;color:var(--blue);margin-bottom:24px;display:block;text-align:center;}
+.input-heading{font-size:32px;font-weight:600;color:var(--black);line-height:1.2;letter-spacing:-0.5px;margin-bottom:10px;text-align:center;}
+.input-sub{font-size:16px;color:var(--grey);font-weight:300;text-align:center;}
+.input-card{background:var(--white);border-radius:var(--radius);padding:28px;width:100%;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:20px;}
+.field label{display:block;font-size:13px;font-weight:500;color:var(--grey);margin-bottom:8px;letter-spacing:0.02em;text-transform:uppercase;}
+.field input,.field select{width:100%;padding:14px 16px;border:1.5px solid rgba(0,0,0,0.08);border-radius:var(--radius-sm);font-family:"DM Sans",sans-serif;font-size:16px;color:var(--black);background:var(--grey-light);outline:none;transition:all 0.2s;appearance:none;}
+.field input:focus,.field select:focus{border-color:var(--blue);background:var(--white);box-shadow:0 0 0 4px var(--blue-light);}
+.analyse-btn{width:100%;padding:16px;background:var(--blue);color:white;border:none;border-radius:var(--radius-pill);font-family:"DM Sans",sans-serif;font-size:16px;font-weight:600;cursor:pointer;transition:all 0.2s;}
+.analyse-btn:hover{background:var(--blue-dark);transform:translateY(-2px);box-shadow:0 8px 24px rgba(55,138,221,0.35);}
+.input-footer{font-size:13px;color:var(--grey);text-align:center;}
+.error-msg{background:var(--red-light);color:var(--red);padding:12px 16px;border-radius:var(--radius-sm);font-size:14px;display:none;}
+.error-msg.show{display:block;}
+.loading-overlay{position:fixed;inset:0;background:rgba(245,245,247,0.92);display:none;align-items:center;justify-content:center;z-index:100;flex-direction:column;gap:16px;}
+.loading-overlay.show{display:flex;}
+.spinner{width:40px;height:40px;border:3px solid var(--blue-light);border-top-color:var(--blue);border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:15px;color:var(--grey);}
+#screen-results{padding-bottom:60px;}
+.results-body{max-width:680px;margin:0 auto;padding:0 24px;display:flex;flex-direction:column;gap:20px;}
+.hero-card{background:var(--white);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow);}
+.hero-city{font-family:"DM Serif Display",serif;font-size:28px;color:var(--black);margin-bottom:4px;}
+.hero-sub{font-size:14px;color:var(--grey);margin-bottom:20px;}
+.hero-numbers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;}
+.hero-num-box{background:var(--grey-light);border-radius:var(--radius-sm);padding:16px;}
+.hero-num-label{font-size:12px;color:var(--grey);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.04em;}
+.hero-num-val{font-size:22px;font-weight:600;color:var(--black);}
+.surplus-pill{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 20px;border-radius:var(--radius-pill);font-size:18px;font-weight:600;}
+.surplus-pill.positive{background:var(--green-light);color:var(--green);}
+.surplus-pill.negative{background:var(--red-light);color:var(--red);}
+.section-heading{font-size:13px;font-weight:600;color:var(--grey);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;}
+.white-card{background:var(--white);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);}
+.bar-item{margin-bottom:16px;}
+.bar-item:last-child{margin-bottom:0;}
+.bar-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;}
+.bar-name{font-size:14px;font-weight:500;}
+.bar-amt{font-size:13px;color:var(--grey);}
+.bar-track{height:8px;background:var(--grey-light);border-radius:99px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:99px;width:0%;transition:width 1s cubic-bezier(0.4,0,0.2,1);}
+.insight-item{display:flex;align-items:flex-start;gap:12px;padding:13px 0;border-bottom:1px solid rgba(0,0,0,0.06);}
+.insight-item:last-child{border-bottom:none;padding-bottom:0;}
+.insight-dot{width:8px;height:8px;border-radius:50%;background:var(--blue);flex-shrink:0;margin-top:7px;}
+.insight-text{font-size:15px;line-height:1.65;color:var(--black);}
+.insight-text strong{color:var(--blue);font-weight:600;}
+.tier-badge{display:inline-block;font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;margin-left:8px;}
+.tier-1{background:#EBF4FF;color:#1a5fa8;}
+.tier-2{background:#E8F8F3;color:#1D9E75;}
+.tier-3{background:#F5F5F7;color:#6E6E73;}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <p class="loading-text">Analysing your salary...</p>
+</div>
+
+<div class="screen active" id="screen-input">
+  <div class="input-container">
+    <div>
+      <span class="input-logo">CoL India</span>
+      <h1 class="input-heading">What does your salary actually get you?</h1>
+      <p class="input-sub">Enter your details for a detailed cost of living breakdown</p>
+    </div>
+    <div class="input-card">
+      <div class="field">
+        <label>Monthly In-Hand Salary (₹)</label>
+        <input type="number" id="salary-input" placeholder="e.g. 75000" min="1000"/>
+      </div>
+      <div class="field">
+        <label>Your City</label>
+        <select id="city-select"></select>
+      </div>
+      <div class="error-msg" id="error-msg">Please enter your salary and select a city.</div>
+      <button class="analyse-btn" onclick="analyse()">Analyse My Salary →</button>
+    </div>
+    <p class="input-footer">Based on real cost data from 167 Indian cities</p>
+  </div>
+</div>
+
+<div class="screen" id="screen-results">
+  <nav>
+    <button class="back-btn" onclick="goBack()">← Back</button>
+    <span class="logo">CoL India</span>
+  </nav>
+  <div class="results-body">
+    <div>
+      <p class="section-heading">Your Analysis</p>
+      <div class="hero-card">
+        <h2 class="hero-city" id="result-city"></h2>
+        <p class="hero-sub" id="result-tier"></p>
+        <div class="hero-numbers">
+          <div class="hero-num-box"><p class="hero-num-label">Monthly Salary</p><p class="hero-num-val" id="result-salary"></p></div>
+          <div class="hero-num-box"><p class="hero-num-label">Monthly Costs</p><p class="hero-num-val" id="result-cost"></p></div>
+        </div>
+        <div class="surplus-pill" id="surplus-pill"></div>
+      </div>
+    </div>
+    <div>
+      <p class="section-heading">Where Your Money Goes</p>
+      <div class="white-card" id="breakdown-bars"></div>
+    </div>
+    <div>
+      <p class="section-heading">Spending Distribution</p>
+      <div class="white-card"><canvas id="pie-chart" height="240"></canvas></div>
+    </div>
+    <div>
+      <p class="section-heading">Your Report</p>
+      <div class="white-card" id="insights-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CITIES=[{"city":"Bangalore","tier":"Tier 1","rent":53630,"utilities":4500,"transport":1800,"internet":700,"meal":255,"avgSal":12111},{"city":"Chennai","tier":"Tier 1","rent":25638,"utilities":4500,"transport":1800,"internet":700,"meal":181,"avgSal":8930},{"city":"Delhi","tier":"Tier 1","rent":39285,"utilities":4500,"transport":1800,"internet":700,"meal":408,"avgSal":11231},{"city":"Hyderabad","tier":"Tier 1","rent":44648,"utilities":4500,"transport":1800,"internet":700,"meal":204,"avgSal":9186},{"city":"Kolkata","tier":"Tier 1","rent":32491,"utilities":4500,"transport":1800,"internet":700,"meal":166,"avgSal":7046},{"city":"Mumbai","tier":"Tier 1","rent":73653,"utilities":4500,"transport":1800,"internet":700,"meal":305,"avgSal":24406},{"city":"Ahmedabad","tier":"Tier 2","rent":28079,"utilities":3000,"transport":1200,"internet":600,"meal":204,"avgSal":32635},{"city":"Chandigarh","tier":"Tier 2","rent":23433,"utilities":3000,"transport":1200,"internet":600,"meal":331,"avgSal":8410},{"city":"Indore","tier":"Tier 2","rent":18730,"utilities":3000,"transport":1200,"internet":600,"meal":255,"avgSal":6060},{"city":"Jaipur","tier":"Tier 2","rent":22844,"utilities":3000,"transport":1200,"internet":600,"meal":204,"avgSal":7374},{"city":"Kochi","tier":"Tier 2","rent":29169,"utilities":3000,"transport":1200,"internet":600,"meal":153,"avgSal":11171},{"city":"Lucknow","tier":"Tier 2","rent":25423,"utilities":3000,"transport":1200,"internet":600,"meal":255,"avgSal":6473},{"city":"Pune","tier":"Tier 2","rent":35256,"utilities":3000,"transport":1200,"internet":600,"meal":305,"avgSal":11183},{"city":"Surat","tier":"Tier 2","rent":17225,"utilities":3000,"transport":1200,"internet":600,"meal":229,"avgSal":18882},{"city":"Agartala","tier":"Tier 3","rent":19651,"utilities":2000,"transport":900,"internet":500,"meal":255,"avgSal":5097},{"city":"Agra","tier":"Tier 3","rent":21862,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":7136},{"city":"Aizawl","tier":"Tier 3","rent":7369,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":3059},{"city":"Ajmer","tier":"Tier 3","rent":10317,"utilities":2000,"transport":900,"internet":500,"meal":71,"avgSal":4587},{"city":"Akola","tier":"Tier 3","rent":18730,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":5097},{"city":"Aligarh","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":193,"avgSal":3059},{"city":"Allahabad","tier":"Tier 3","rent":9825,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":6626},{"city":"Amalapuram","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":66,"avgSal":6626},{"city":"Amravati","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":168,"avgSal":3059},{"city":"Amritsar","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":3059},{"city":"Anantapur","tier":"Tier 3","rent":13510,"utilities":2000,"transport":900,"internet":500,"meal":112,"avgSal":6456},{"city":"Asansol","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":178,"avgSal":0},{"city":"Aurangabad","tier":"Tier 3","rent":33161,"utilities":2000,"transport":900,"internet":500,"meal":168,"avgSal":6754},{"city":"Bankura","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":3313},{"city":"Barakpur","tier":"Tier 3","rent":20879,"utilities":2000,"transport":900,"internet":500,"meal":331,"avgSal":7645},{"city":"Barasat","tier":"Tier 3","rent":24564,"utilities":2000,"transport":900,"internet":500,"meal":255,"avgSal":0},{"city":"Bareilly","tier":"Tier 3","rent":8843,"utilities":2000,"transport":900,"internet":500,"meal":178,"avgSal":3059},{"city":"Begusarai","tier":"Tier 3","rent":10317,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":0},{"city":"Belgaum","tier":"Tier 3","rent":34798,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":0},{"city":"Bhagalpur","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":4162},{"city":"Bharuch","tier":"Tier 3","rent":16470,"utilities":2000,"transport":900,"internet":500,"meal":255,"avgSal":17470},{"city":"Bhatinda","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":408,"avgSal":3059},{"city":"Bhavnagar","tier":"Tier 3","rent":17225,"utilities":2000,"transport":900,"internet":500,"meal":51,"avgSal":6116},{"city":"Bhilai","tier":"Tier 3","rent":22107,"utilities":2000,"transport":900,"internet":500,"meal":459,"avgSal":5097},{"city":"Bhilwara","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":0},{"city":"Bhiwandi","tier":"Tier 3","rent":10440,"utilities":2000,"transport":900,"internet":500,"meal":71,"avgSal":5097},{"city":"Bhopal","tier":"Tier 3","rent":20019,"utilities":2000,"transport":900,"internet":500,"meal":193,"avgSal":3772},{"city":"Bhubaneshwar","tier":"Tier 3","rent":27818,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":10194},{"city":"Bhuj","tier":"Tier 3","rent":7369,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":7476},{"city":"Bijapur","tier":"Tier 3","rent":85000,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":5097},{"city":"Bikaner","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":178,"avgSal":4587},{"city":"Bilaspur","tier":"Tier 3","rent":20265,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":4757},{"city":"Burhanpur","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":10194},{"city":"Cherukuru","tier":"Tier 3","rent":15966,"utilities":2000,"transport":900,"internet":500,"meal":383,"avgSal":2379},{"city":"Chittaurgarh","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":255,"avgSal":4078},{"city":"Chittoor","tier":"Tier 3","rent":53630,"utilities":2000,"transport":900,"internet":500,"meal":255,"avgSal":0},{"city":"Coimbatore","tier":"Tier 3","rent":27634,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":7594},{"city":"Cuttack","tier":"Tier 3","rent":19896,"utilities":2000,"transport":900,"internet":500,"meal":61,"avgSal":4690},{"city":"Dehra Dun","tier":"Tier 3","rent":26430,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":6218},{"city":"Dhanbad","tier":"Tier 3","rent":20879,"utilities":2000,"transport":900,"internet":500,"meal":357,"avgSal":0},{"city":"Dharmsala","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":92,"avgSal":7136},{"city":"Dhulia","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":182,"avgSal":0},{"city":"Dibrugarh","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":305,"avgSal":0},{"city":"Dispur","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":3568},{"city":"Durgapur","tier":"Tier 3","rent":22107,"utilities":2000,"transport":900,"internet":500,"meal":81,"avgSal":4247},{"city":"Elakkurichchi","tier":"Tier 3","rent":18423,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":0},{"city":"Ellore","tier":"Tier 3","rent":7369,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":7476},{"city":"Erode","tier":"Tier 3","rent":24564,"utilities":2000,"transport":900,"internet":500,"meal":51,"avgSal":6626},{"city":"Faridabad","tier":"Tier 3","rent":52197,"utilities":2000,"transport":900,"internet":500,"meal":255,"avgSal":6116},{"city":"Fatehpur","tier":"Tier 3","rent":14738,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":3059},{"city":"Ganga Sagar","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":0},{"city":"Gangtok","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":229,"avgSal":0},{"city":"Ghaziabad","tier":"Tier 3","rent":19651,"utilities":2000,"transport":900,"internet":500,"meal":305,"avgSal":5607},{"city":"Gorakhpur","tier":"Tier 3","rent":9825,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":3737},{"city":"Gulbarga","tier":"Tier 3","rent":9825,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":0},{"city":"Guntur","tier":"Tier 3","rent":27839,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":6116},{"city":"Gurgaon","tier":"Tier 3","rent":80650,"utilities":2000,"transport":900,"internet":500,"meal":408,"avgSal":12711},{"city":"Guwahati","tier":"Tier 3","rent":22414,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":6435},{"city":"Gwalior","tier":"Tier 3","rent":19651,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":4587},{"city":"Haldia","tier":"Tier 3","rent":29476,"utilities":2000,"transport":900,"internet":500,"meal":150,"avgSal":6371},{"city":"Hanumangarh","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":182,"avgSal":0},{"city":"Hisar","tier":"Tier 3","rent":20879,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":2803},{"city":"Hubli","tier":"Tier 3","rent":24564,"utilities":2000,"transport":900,"internet":500,"meal":255,"avgSal":5097},{"city":"Imphal","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":305,"avgSal":2548},{"city":"Jabalpur","tier":"Tier 3","rent":17809,"utilities":2000,"transport":900,"internet":500,"meal":255,"avgSal":4078},{"city":"Jalandhar","tier":"Tier 3","rent":25792,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":6626},{"city":"Jalgaon","tier":"Tier 3","rent":14124,"utilities":2000,"transport":900,"internet":500,"meal":305,"avgSal":5097},{"city":"Jammu","tier":"Tier 3","rent":6485,"utilities":2000,"transport":900,"internet":500,"meal":357,"avgSal":7645},{"city":"Jamnagar","tier":"Tier 3","rent":19651,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":2888},{"city":"Jamshedpur","tier":"Tier 3","rent":29476,"utilities":2000,"transport":900,"internet":500,"meal":165,"avgSal":5734},{"city":"Jhansi","tier":"Tier 3","rent":45443,"utilities":2000,"transport":900,"internet":500,"meal":255,"avgSal":3059},{"city":"Jodhpur","tier":"Tier 3","rent":22844,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":6116},{"city":"Kakinada","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":117,"avgSal":0},{"city":"Kalyan","tier":"Tier 3","rent":30295,"utilities":2000,"transport":900,"internet":500,"meal":305,"avgSal":7390},{"city":"Karavadi","tier":"Tier 3","rent":85000,"utilities":2000,"transport":900,"internet":500,"meal":112,"avgSal":0},{"city":"Karimnagar","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":255,"avgSal":3059},{"city":"Karnal","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":5097},{"city":"Khammam","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":182,"avgSal":3059},{"city":"Kharagpur","tier":"Tier 3","rent":29476,"utilities":2000,"transport":900,"internet":500,"meal":357,"avgSal":3059},{"city":"Kolhapur","tier":"Tier 3","rent":9825,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":4078},{"city":"Kota","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":92,"avgSal":2548},{"city":"Krishnanagar","tier":"Tier 3","rent":29476,"utilities":2000,"transport":900,"internet":500,"meal":178,"avgSal":0},{"city":"Krishnapur","tier":"Tier 3","rent":14738,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":0},{"city":"Kumbakonam","tier":"Tier 3","rent":15148,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":4587},{"city":"Kurnool","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":182,"avgSal":2038},{"city":"Latur","tier":"Tier 3","rent":17194,"utilities":2000,"transport":900,"internet":500,"meal":305,"avgSal":8155},{"city":"Ludhiana","tier":"Tier 3","rent":48881,"utilities":2000,"transport":900,"internet":500,"meal":305,"avgSal":6957},{"city":"Machilipatnam","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":92,"avgSal":5097},{"city":"Madurai","tier":"Tier 3","rent":15148,"utilities":2000,"transport":900,"internet":500,"meal":112,"avgSal":4333},{"city":"Mandsaur","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":3059},{"city":"Mangalore","tier":"Tier 3","rent":14329,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":8920},{"city":"Meerut","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":3059},{"city":"Moradabad","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":6244},{"city":"Munagapaka","tier":"Tier 3","rent":30295,"utilities":2000,"transport":900,"internet":500,"meal":305,"avgSal":0},{"city":"Muzaffarpur","tier":"Tier 3","rent":14738,"utilities":2000,"transport":900,"internet":500,"meal":122,"avgSal":3059},{"city":"Mysore","tier":"Tier 3","rent":24993,"utilities":2000,"transport":900,"internet":500,"meal":86,"avgSal":6456},{"city":"Nagercoil","tier":"Tier 3","rent":7369,"utilities":2000,"transport":900,"internet":500,"meal":92,"avgSal":5097},{"city":"Nagpur","tier":"Tier 3","rent":36538,"utilities":2000,"transport":900,"internet":500,"meal":408,"avgSal":6032},{"city":"Nallacheruvu","tier":"Tier 3","rent":15148,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":0},{"city":"Nanded","tier":"Tier 3","rent":9825,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":6116},{"city":"Nandyal","tier":"Tier 3","rent":7369,"utilities":2000,"transport":900,"internet":500,"meal":182,"avgSal":0},{"city":"Nasik","tier":"Tier 3","rent":20265,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":4078},{"city":"Navsari","tier":"Tier 3","rent":17225,"utilities":2000,"transport":900,"internet":500,"meal":229,"avgSal":4078},{"city":"Nellore","tier":"Tier 3","rent":42986,"utilities":2000,"transport":900,"internet":500,"meal":112,"avgSal":5436},{"city":"Pakala","tier":"Tier 3","rent":9825,"utilities":2000,"transport":900,"internet":500,"meal":81,"avgSal":6116},{"city":"Panaji","tier":"Tier 3","rent":85000,"utilities":2000,"transport":900,"internet":500,"meal":112,"avgSal":12233},{"city":"Panipat","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":0},{"city":"Patiala","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":5097},{"city":"Patna","tier":"Tier 3","rent":27675,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":4969},{"city":"Pithapuram","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":5607},{"city":"Ponnuru","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":8410},{"city":"Puducherry","tier":"Tier 3","rent":53630,"utilities":2000,"transport":900,"internet":500,"meal":112,"avgSal":5734},{"city":"Puri","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":0},{"city":"Purnea","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":178,"avgSal":3059},{"city":"Raiganj","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":71,"avgSal":2718},{"city":"Raipur","tier":"Tier 3","rent":26201,"utilities":2000,"transport":900,"internet":500,"meal":122,"avgSal":8664},{"city":"Rajahmundry","tier":"Tier 3","rent":11053,"utilities":2000,"transport":900,"internet":500,"meal":183,"avgSal":5097},{"city":"Rajkot","tier":"Tier 3","rent":28371,"utilities":2000,"transport":900,"internet":500,"meal":255,"avgSal":5861},{"city":"Ranchi","tier":"Tier 3","rent":36845,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":7476},{"city":"Raurkela","tier":"Tier 3","rent":11790,"utilities":2000,"transport":900,"internet":500,"meal":112,"avgSal":5097},{"city":"Rohtak","tier":"Tier 3","rent":67304,"utilities":2000,"transport":900,"internet":500,"meal":433,"avgSal":6286},{"city":"Saharanpur","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":178,"avgSal":0},{"city":"Salem","tier":"Tier 3","rent":57315,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":7306},{"city":"Sambalpur","tier":"Tier 3","rent":24564,"utilities":2000,"transport":900,"internet":500,"meal":153,"avgSal":5097},{"city":"Sangli","tier":"Tier 3","rent":9825,"utilities":2000,"transport":900,"internet":500,"meal":182,"avgSal":0},{"city":"Shiliguri","tier":"Tier 3","rent":10317,"utilities":2000,"transport":900,"internet":500,"meal":305,"avgSal":4247},{"city":"Shillong","tier":"Tier 3","rent":19651,"utilities":2000,"transport":900,"internet":500,"meal":305,"avgSal":5097},{"city":"Shimla","tier":"Tier 3","rent":36845,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":7136},{"city":"Silchar","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":182,"avgSal":0},{"city":"Silvassa","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":182,"avgSal":3568},{"city":"Sirsa","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":182,"avgSal":0},{"city":"Solapur","tier":"Tier 3","rent":12282,"utilities":2000,"transport":900,"internet":500,"meal":81,"avgSal":4078},{"city":"Sonipat","tier":"Tier 3","rent":82370,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":4842},{"city":"Srinagar","tier":"Tier 3","rent":16212,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":5861},{"city":"Tenali","tier":"Tier 3","rent":27839,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":5097},{"city":"Thane","tier":"Tier 3","rent":30295,"utilities":2000,"transport":900,"internet":500,"meal":484,"avgSal":17330},{"city":"Thiruvananthapuram","tier":"Tier 3","rent":85000,"utilities":2000,"transport":900,"internet":500,"meal":133,"avgSal":6796},{"city":"Tinsukia","tier":"Tier 3","rent":49127,"utilities":2000,"transport":900,"internet":500,"meal":182,"avgSal":0},{"city":"Tirupati","tier":"Tier 3","rent":24564,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":5097},{"city":"Tiruppur","tier":"Tier 3","rent":18423,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":5097},{"city":"Tiruvannamalai","tier":"Tier 3","rent":24564,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":3059},{"city":"Titagarh","tier":"Tier 3","rent":20572,"utilities":2000,"transport":900,"internet":500,"meal":182,"avgSal":2548},{"city":"Tumkur","tier":"Tier 3","rent":19651,"utilities":2000,"transport":900,"internet":500,"meal":191,"avgSal":5097},{"city":"Udaipur","tier":"Tier 3","rent":29640,"utilities":2000,"transport":900,"internet":500,"meal":229,"avgSal":7263},{"city":"Udayagiri","tier":"Tier 3","rent":33775,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":5097},{"city":"Udhampur","tier":"Tier 3","rent":23335,"utilities":2000,"transport":900,"internet":500,"meal":133,"avgSal":6966},{"city":"Ujjain","tier":"Tier 3","rent":9825,"utilities":2000,"transport":900,"internet":500,"meal":305,"avgSal":3823},{"city":"Ulhasnagar","tier":"Tier 3","rent":22967,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":0},{"city":"Vadodara","tier":"Tier 3","rent":20265,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":6041},{"city":"Varanasi","tier":"Tier 3","rent":25423,"utilities":2000,"transport":900,"internet":500,"meal":255,"avgSal":10274},{"city":"Vishakhapatnam","tier":"Tier 3","rent":33775,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":18446},{"city":"Vizianagaram","tier":"Tier 3","rent":23335,"utilities":2000,"transport":900,"internet":500,"meal":102,"avgSal":0},{"city":"Warangal","tier":"Tier 3","rent":9825,"utilities":2000,"transport":900,"internet":500,"meal":204,"avgSal":3059}];
+
+let pieChart=null;
+
+const sel=document.getElementById('city-select');
+let lastTier='';
+CITIES.forEach(c=>{
+  if(c.tier!==lastTier){
+    const og=document.createElement('optgroup');
+    og.label=c.tier+' Cities';
+    sel.appendChild(og);
+    lastTier=c.tier;
+  }
+  const o=document.createElement('option');
+  o.value=c.city;
+  o.textContent=c.city;
+  sel.lastChild.appendChild(o);
+});
+
+function fmt(n){return '₹'+Math.round(n).toLocaleString('en-IN');}
+
+function analyse(){
+  const salary=parseFloat(document.getElementById('salary-input').value);
+  const cityName=document.getElementById('city-select').value;
+  const err=document.getElementById('error-msg');
+  if(!salary||salary<1000){err.classList.add('show');return;}
+  err.classList.remove('show');
+  document.getElementById('loading').classList.add('show');
+  setTimeout(()=>{
+    document.getElementById('loading').classList.remove('show');
+    showResults(salary,CITIES.find(c=>c.city===cityName));
+  },1000);
+}
+
+function showResults(salary,d){
+  const rentINR=d.rent,utilitiesINR=d.utilities,transportINR=d.transport;
+  const internetINR=d.internet,foodINR=d.meal*30;
+  const total=rentINR+utilitiesINR+transportINR+internetINR+foodINR;
+  const surplus=salary-total;
+
+  document.getElementById('result-city').textContent=d.city;
+  document.getElementById('result-tier').textContent=d.tier+' City';
+  document.getElementById('result-salary').textContent=fmt(salary);
+  document.getElementById('result-cost').textContent=fmt(total);
+
+  const pill=document.getElementById('surplus-pill');
+  pill.className='surplus-pill '+(surplus>=0?'positive':'negative');
+  pill.textContent=surplus>=0?'✓ '+fmt(surplus)+' monthly surplus':'⚠ '+fmt(Math.abs(surplus))+' monthly deficit';
+
+  const cats=[
+    {name:'Rent (1BHK)',val:rentINR,color:'#378ADD'},
+    {name:'Food & Dining',val:foodINR,color:'#1D9E75'},
+    {name:'Utilities',val:utilitiesINR,color:'#D85A30'},
+    {name:'Transport',val:transportINR,color:'#7F77DD'},
+    {name:'Internet',val:internetINR,color:'#EF9F27'},
+  ];
+
+  document.getElementById('breakdown-bars').innerHTML=cats.map(c=>{
+    const pct=Math.min(100,Math.round(c.val/salary*100));
+    return `<div class="bar-item">
+      <div class="bar-meta"><span class="bar-name">${c.name}</span><span class="bar-amt">${fmt(c.val)} · ${pct}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="background:${c.color}" data-w="${pct}"></div></div>
+    </div>`;
+  }).join('');
+
+  setTimeout(()=>{document.querySelectorAll('.bar-fill').forEach(b=>b.style.width=b.dataset.w+'%');},80);
+
+  if(pieChart)pieChart.destroy();
+  pieChart=new Chart(document.getElementById('pie-chart').getContext('2d'),{
+    type:'doughnut',
+    data:{
+      labels:['Rent','Food','Utilities','Transport','Internet','Savings'],
+      datasets:[{
+        data:[rentINR,foodINR,utilitiesINR,transportINR,internetINR,Math.max(0,surplus)],
+        backgroundColor:['#378ADD','#1D9E75','#D85A30','#7F77DD','#EF9F27','#E5E5EA'],
+        borderWidth:0,hoverOffset:6
+      }]
+    },
+    options:{cutout:'65%',plugins:{legend:{position:'bottom',labels:{font:{family:'DM Sans',size:13},padding:16,usePointStyle:true}}}}
+  });
+
+  const rentPct=Math.round(rentINR/salary*100);
+  const foodPct=Math.round(foodINR/salary*100);
+  const savePct=Math.max(0,Math.round(surplus/salary*100));
+  const avgSal=d.avgSal;
+
+  const insights=[
+    `Your rent takes up <strong>${rentPct}%</strong> of your monthly salary — ${rentPct>30?'above the recommended 30% threshold. Consider areas outside the city centre to save money.':'within a healthy range. You have good control over your biggest expense.'}`,
+    `Food and dining comes to <strong>${fmt(foodINR)}/month</strong> (${foodPct}% of your income) based on average meal costs in ${d.city}.`,
+    surplus>=0
+      ?`After all expenses you save <strong>${fmt(surplus)}/month</strong> — that is <strong>${savePct}%</strong> of your income going toward savings or investments.`
+      :`Your expenses exceed your salary by <strong>${fmt(Math.abs(surplus))}</strong>. Consider negotiating rent or relocating to a nearby Tier-2 city to bring costs down.`,
+    avgSal>0
+      ?`The average reported salary in ${d.city} is <strong>${fmt(avgSal)}/month</strong>. You are ${salary>avgSal?'<strong>earning above</strong>':'<strong>earning below</strong>'} the city average.`
+      :`${d.city} is a growing city. Salaries here vary widely — negotiating well when joining can make a big difference to your savings rate.`,
+    `Rent is your biggest expense at <strong>${rentPct}%</strong> of your budget. Across Indian cities, rent is the single biggest driver of cost-of-living differences between locations.`
+  ];
+
+  document.getElementById('insights-list').innerHTML=insights.map(i=>
+    `<div class="insight-item"><div class="insight-dot"></div><p class="insight-text">${i}</p></div>`
+  ).join('');
+
+  document.getElementById('screen-input').classList.remove('active');
+  document.getElementById('screen-results').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function goBack(){
+  document.getElementById('screen-results').classList.remove('active');
+  document.getElementById('screen-input').classList.add('active');
+}
+</script>
+</body>
+</html>
