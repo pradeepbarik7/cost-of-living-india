@@ -3,7 +3,7 @@
 An end-to-end data science project analysing cost of living across 167 Indian cities.
 
 ## 🔴 Live Web App
-👉 [Launch App](YOUR_NETLIFY_LINK_HERE)
+👉 👉 [Launch App](https://col-india.netlify.app)
 
 ## 📊 Project Overview
 This project helps job seekers, students, and professionals understand 
